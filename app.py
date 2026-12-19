@@ -51,7 +51,7 @@ def results_from_xlsx(data: bytes):
 
 @st.cache_data
 def results_bundled():
-    return json.loads((BASE / "results.json").read_text(encoding="utf-8"))
+    return json.loads((BASE / "data" / "results.json").read_text(encoding="utf-8"))
 
 
 def default_devices() -> pd.DataFrame:
