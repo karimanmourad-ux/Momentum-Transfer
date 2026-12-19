@@ -274,10 +274,22 @@ with tab_sum:
     for key, d in list(t5.items()) + list(t6.items()):
         srows.append({"Line": key, "NPS": d.get("nps"), "Sch": d.get("sch"), "Material": d.get("material"), "ID (mm)": d.get("id_mm"),
                       "v (m/s)": d.get("v_ms"), "Re": d.get("re"), "L design (m)": d.get("l_design_m"), "ΔP total (bar)": d.get("dp_total_bar"), "Task": d.get("source")})
-    sdf = pd.DataFrame(srows).drop_duplicates("Line", keep="last").sort_values("Line", key=lambda x: x.astype(int))
-    st.dataframe(arrow_safe(sdf), hide_index=True, **STRETCH)
-    if sdf["ΔP total (bar)"].isna().any():
-        st.warning("Task 6: the minor / total pressure drops of lines 9–12 are still empty (or an Excel error) in the workbook – the pressure-balance conclusion cannot be shown yet.")
+    if srows:
+        sdf = pd.DataFrame(srows)
+        if "Line" in sdf.columns:
+            sdf = sdf.drop_duplicates("Line", keep="last")
+            # Sort numeric line IDs safely, while preserving any non-numeric labels.
+            sdf["_line_sort"] = pd.to_numeric(sdf["Line"], errors="coerce")
+            sdf = sdf.sort_values("_line_sort", na_position="last").drop(columns="_line_sort")
+            st.dataframe(arrow_safe(sdf), hide_index=True, **STRETCH)
+            if "ΔP total (bar)" in sdf.columns and sdf["ΔP total (bar)"].isna().any():
+                st.warning("Task 6: the minor / total pressure drops of lines 9–12 are still empty (or an Excel error) in the workbook – the pressure-balance conclusion cannot be shown yet.")
+        else:
+            st.warning("Line-sizing records were loaded, but they do not contain the expected 'Line' field. Check the bundled results.json / workbook extraction.")
+            st.json({"task5_records": len(t5), "task6_records": len(t6), "task5_keys": list(t5.keys())[:10], "task6_keys": list(t6.keys())[:10]})
+    else:
+        st.warning("No Task 5 / Task 6 line-sizing records were loaded. The app can continue, but this table will be empty. Check that data/results.json is in the correct folder and contains task5 and task6 records.")
+        st.json({"task5_records": len(t5), "task6_records": len(t6), "results_keys": list(RES.keys())})
 
     st.subheader("Task 7 – Depropanizer reflux and propane product system (P-102 A/B)")
     a, b, c, d, e_ = st.columns(5)
